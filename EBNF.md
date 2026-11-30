@@ -121,7 +121,7 @@ The grammar alone allows more than one reading of some input. These rules settle
 * A `?` straight after `@` or `#` is always the optional marker, and a `=` that opens an amount is always the fixed marker.
 * White space around a name, section name, quantity or units is not part of it. Braces that hold only white space hold no amount.
 * A `>` that starts a later line of a note is always a note marker. The markers and the white space after them are not part of the note's text, and formatting is read once they are dropped and the lines are joined: `*very` on one line and `> important*` on the next make one emphasis.
-* In a note, `*`, `_`, `[` and `]` are formatting only where the CommonMark rules pair them. One left without a pair is plain text, as in `*Use fine sea salt` and `[tips]`.
+* In a note, `*` and `_` are formatting only where the CommonMark rules pair them, and `[` and `]` only when a destination in parentheses follows them. Anywhere else they are plain text, as in `*Use fine sea salt` and `[tips]`.
 * In a note, a `\` before a character is always an escape. The character is plain text: it never opens or closes formatting, and an escaped `-` is never part of the `--` or `[-` that starts a comment, as in `a\--b` and `[\-5 °C]`.
 * A line that starts with `>>` is the deprecated one-line metadata form, `>> key: value`, and not a note. The front matter replaces it and this grammar does not cover it.
 
