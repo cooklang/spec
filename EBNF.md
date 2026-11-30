@@ -16,10 +16,24 @@ section name = { character - "=" }- ;
 
 (* notes and steps are paragraphs: lines that follow one another with no blank line between them *)
 
-(* a paragraph that starts with ">"; plain text as well *)
-note        = note marker, note text, { line break, [ note marker ], note text }, line end ;
+(* a paragraph that starts with ">"; it has no ingredients, cookware or timers in it *)
+note        = note marker, note text, line end ;
 note marker = ">" ;
-note text   = { character } ;
+
+(* inline formatting in notes; which delimiters open and close emphasis, and
+   how they pair, follows CommonMark 0.31.2 and can't be expressed here *)
+note text   = { strong | emphasis | link | escape | note item } ;
+strong      = ( "**", note text, "**" ) | ( "__", note text, "__" ) ;
+emphasis    = ( "*", note text, "*" )   | ( "_", note text, "_" ) ;
+link        = "[", note text, "]", "(", destination, [ white space, title ], ")" ;
+destination = ( "<", { character - "<" - ">" }, ">" ) | { character - white space }- ;
+title       = ( '"', { character - '"' }, '"' )
+            | ( "'", { character - "'" }, "'" )
+            | ( "(", { character - ")" }, ")" ) ;
+escape      = "\", character ;
+
+(* a later line of the note can start with a marker of its own *)
+note item   = character | line break, [ note marker ] ;
 
 (* any other paragraph *)
 step = { ingredient | cookware | timer | text item }-, line end ;
@@ -106,6 +120,9 @@ The grammar alone allows more than one reading of some input. These rules settle
 * `@`, `#` and `~` start an ingredient, cookware or timer only when the text after them fits one of the rules, and the longest fit is taken: `@ground black pepper{}` is one ingredient, `@salt and @pepper{}` is two. Otherwise the character is plain text, as in `@ example{}`.
 * A `?` straight after `@` or `#` is always the optional marker, and a `=` that opens an amount is always the fixed marker.
 * White space around a name, section name, quantity or units is not part of it. Braces that hold only white space hold no amount.
+* A `>` that starts a later line of a note is always a note marker. The markers and the white space after them are not part of the note's text, and formatting is read once they are dropped and the lines are joined: `*very` on one line and `> important*` on the next make one emphasis.
+* In a note, `*`, `_`, `[` and `]` are formatting only where the CommonMark rules pair them. One left without a pair is plain text, as in `*Use fine sea salt` and `[tips]`.
+* In a note, a `\` before a character is always an escape. The character is plain text: it never opens or closes formatting, and an escaped `-` is never part of the `--` or `[-` that starts a comment, as in `a\--b` and `[\-5 °C]`.
 * A line that starts with `>>` is the deprecated one-line metadata form, `>> key: value`, and not a note. The front matter replaces it and this grammar does not cover it.
 
 # Symbols
