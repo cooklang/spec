@@ -26,10 +26,10 @@ Discussion thread: [Consider using space instead of % between amount and unit](h
 
 ## Proposed solution
 
-Inside braces, a number followed by a unit is a number and a unit, with or without the `%`.
+Inside braces, a number followed by words is a number and a unit, with or without the `%`. The number is an integer, a decimal or a fraction; the words hold no punctuation and no digits.
 
 ```cooklang
-Mix @flour{200g} with @milk{1 1/2 cups} and @sugar{2 tbsp}.
+Mix @flour{200g} with @milk{1/2 cup} and @sugar{2 tbsp}.
 
 Rest for ~{10 minutes}.
 ```
@@ -37,7 +37,7 @@ Rest for ~{10 minutes}.
 This reads the same as:
 
 ```cooklang
-Mix @flour{200%g} with @milk{1 1/2%cups} and @sugar{2%tbsp}.
+Mix @flour{200%g} with @milk{1/2%cup} and @sugar{2%tbsp}.
 
 Rest for ~{10%minutes}.
 ```
@@ -50,7 +50,8 @@ Rest for ~{10%minutes}.
 | `{2 large}`, `{1 medium can}`, `{2 fl oz}` | text | 2 `large`, 1 `medium can`, 2 `fl oz` |
 | `~{10 minutes}`, `~{10min}` | text, no unit | 10 `minutes`, 10 `min` |
 | `{1 cup + 2 tablespoons}`, `{8 oz/250 g}` | text | text |
-| `{3/4 cup, lightly crushed}` | text | text |
+| `{3/4 cup, lightly crushed}`, `{1 can (drained)}` | text | text |
+| `{1 tbsp.}`, `{2 ст. ложки}`, `{1 heaping-tsp}` | text | text |
 | `{a pinch}`, `{to taste}`, `{few sprigs}` | text | text |
 | `{1%cup}`, `{few%sprigs}`, `{2%14-oz cans}` | as written | unchanged |
 
@@ -63,23 +64,23 @@ Anything that contains a `%` is read exactly as it is today.
 Read the content of the braces, after the optional `=` that [locks the quantity](../conventions.md):
 
 1. **If it contains a `%`, nothing changes.** The first `%` separates the quantity from the unit.
-2. **Otherwise,** take the longest prefix that is a number. If what follows the number, after optional whitespace, starts with a letter or `°` and contains no digit, no comma and no bracket, then the prefix is the quantity and the rest, trimmed, is the unit.
+2. **Otherwise,** take the longest prefix that is a number. If what follows the number, after optional whitespace, is text without punctuation (words of letters separated by whitespace, the first of which may start with `°`), then the prefix is the quantity and the rest, trimmed, is the unit.
 3. **Otherwise** the content is read as today: a bare number, or a text quantity.
 
-A *number* is whatever is already read as a numeric quantity when it stands before a `%`: an integer, a decimal, or a fraction such as `1/2` or `1 / 2`. This proposal does not change what a number is. If [ranges](https://github.com/cooklang/spec/pull/109), mixed numbers or other forms are added to the language, they take this rule with no further change, so `{1 1/2 cups}` works wherever `{1 1/2%cups}` does.
+A *number* is whatever is already read as a numeric quantity when it stands before a `%`: an integer such as `2`, a decimal such as `1.5`, or a fraction such as `1/2` or `1 / 2`. This proposal does not change what a number is. If [ranges](https://github.com/cooklang/spec/pull/109), mixed numbers or other forms are added to the language, they take this rule with no further change, so `{1 1/2 cups}` works wherever `{1 1/2%cups}` does.
 
-A *letter* is any Unicode letter, so `{1 стакан}` and `{3个}` are amounts. `°` is allowed so that `{180 °C}` is one.
+A *letter* is any Unicode letter or combining mark, so `{1 стакан}`, `{3个}` and `{2 चम्मच}` are amounts. Nothing else may appear in the unit: no digit, no punctuation (`.` `,` `-` `/` `'` brackets) and no symbol (`+` `&` `×`). The one exception is `°` at the start, so that `{180 °C}` and `{180°C}` are amounts.
 
-The *unit* is the rest of the brace, as it is after a `%`. It may be several words: `{2 fl oz}` and `{2%fl oz}` are the same amount.
+The *unit* is the rest of the brace, as it is after a `%`. It may be several words: `{2 fl oz}` and `{2%fl oz}` are the same amount. A unit that needs punctuation, such as an abbreviation with a dot (`{1 tbsp.}`, `{2 ст. ложки}`), is written with the `%`: `{1%tbsp.}`.
 
 Whitespace between the number and the unit is optional: `{200g}` and `{200 g}` are the same amount.
 
 ### The guard
 
-The rule in step 2 is deliberately narrow. When the brace holds more than a number and a unit, it stays text, as it is today, and the author can add a `%` to say what was meant.
+The rule in step 2 is deliberately narrow: a number, then plain words, and nothing else. When the brace holds anything more, it stays text, as it is today, and the author can add a `%` to say what was meant. The test is a closed set of characters, not a list of shapes to exclude, so it does not grow as new ways of writing an amount turn up.
 
 - **A digit in the rest** means a second number: `{1 cup + 2 tablespoons}`, `{8 oz/250 g}`, `{2 x 400 g}`, `{1 to 2 tsp}`, `{13 by 9-inch}`. Read as the number 1 with the unit `cup + 2 tablespoons`, the first of these would scale to "2 cup + 2 tablespoons". As text it keeps saying what the author wrote.
-- **A comma or a bracket in the rest** means the brace holds a comment as well: `{3/4 cup, lightly crushed}`, `{1 can (drained)}`.
+- **Punctuation or a symbol in the rest** means the brace holds more than a unit: a comment (`{3/4 cup, lightly crushed}`, `{1 can (drained)}`), a sum or alternative (`{1 cup + more}`, `{1 cup/tin}`), or an abbreviation (`{1 tbsp.}`, `{2 ст. ложки}`), which is written with the `%`.
 - **A prefix that is not a number** is not an amount: `{1 000 g}`, `{2 14-oz cans}`, `{12-inch}`, `{9x13}`, `{01 cup}`.
 
 ### Where the rule applies
@@ -105,14 +106,15 @@ amount     = ( number, [ white space ], bare units )
            | ( quantity, "%", units )
            | quantity ;
 
-bare units = ( letter | "°" ), { text item - digit - "," - "(" - ")" - "%" - "}" } ;
+bare units = [ "°" ], word, { white space, word }, [ white space ] ;
+word       = letter, { letter } ;
 
 number     = integer | decimal | fraction ;
 fraction   = integer, [ white space ], "/", [ white space ], integer ;
 integer    = digit - "0", { digit } | "0" ;
 decimal    = integer, ".", { digit }- ;
 
-letter     = ? Unicode General Category L* ? ;
+letter     = ? Unicode General Category L* or M* ? ;
 digit      = ? Unicode General Category Nd ? ;
 ```
 
@@ -146,13 +148,19 @@ One existing canonical test changes. `testQuantityDigitalString` expects `@water
 | `@milk{1 / 2 cup}` | 0.5 | `cup` |
 | `@oil{1.5 l}` | 1.5 | `l` |
 | `@tomatoes{1 medium can}` | 1 | `medium can` |
-| `@мука{2 ст. ложки}` | 2 | `ст. ложки` |
+| `@мука{2 стакана}` | 2 | `стакана` |
+| `@water{1 l}` | 1 | `l` |
+| `@oven{180°C}` | 180 | `°C` |
 | `@water{7 k }` | 7 | `k` |
 | `@yeast{=7 g}` | 7, locked | `g` |
 | `~{10 minutes}` | 10 | `minutes` |
 | `~rest{5min}` | 5 | `min` |
 | `@butter{1 cup + 2 tablespoons}` | `1 cup + 2 tablespoons` | none |
 | `@onions{3/4 cup, lightly crushed}` | `3/4 cup, lightly crushed` | none |
+| `@salt{1 tsp.}` | `1 tsp.` | none |
+| `@мука{2 ст. ложки}` | `2 ст. ложки` | none |
+| `@mustard{1 heaping-tsp}` | `1 heaping-tsp` | none |
+| `@мука{2%ст. ложки}` | 2 | `ст. ложки` |
 | `@rice{1 000 g}` | `1 000 g` | none |
 | `@beans{2 14-oz cans}` | `2 14-oz cans` | none |
 | `@tin{9x13}` | `9x13` | none |
@@ -202,8 +210,9 @@ Parsers that are not built on cooklang-rs follow the canonical tests. Until they
 2. **Adopt the cooklang-rs extension as it is.** It requires whitespace, so `{200g}` stays text, and it has no guard, so `{1 cup + 2 tablespoons}` becomes the number 1 with a unit that scales wrongly.
 3. **Another separator.** `*` was tried in the discussion thread in 2021 and dropped: next to `%` it looks the same once highlighted, and it would break every existing recipe. It also does nothing for the author who writes no separator at all.
 4. **Require whitespace between number and unit.** Simpler to describe, but `200g` is a common way to write a metric amount, and it would then behave differently from `200 g` for no reason an author could see.
-5. **Limit the unit to one word.** Covers most cases, but not `fl oz` or `ст. ложки`, and it would make `{2 fl oz}` differ from `{2%fl oz}`.
-6. **Remove the `%`.** It is in most quantities ever written and in the output of every tool. It is also the only way to give a unit to a quantity that is a word (`{few%sprigs}`) or to write a unit with a digit in it (`{2%14-oz cans}`).
+5. **Limit the unit to one word.** Covers most cases, but not `fl oz` or `medium can`, and it would make `{2 fl oz}` differ from `{2%fl oz}`.
+6. **Allow punctuation in the unit and exclude only what signals trouble.** An earlier draft let the unit hold anything but a digit, a comma or a bracket, so `{1 tbsp.}` and `{2 ст. ложки}` were amounts. Each further mark (`/`, `+`, `-`, `;`, `:`) would then need its own decision, and the list of exclusions would keep growing. Allowing only letters and whitespace gives a test that is closed: an author or a parser can tell from the characters alone whether a brace is an amount. The cost is that an abbreviation with a dot needs the `%`.
+7. **Remove the `%`.** It is in most quantities ever written and in the output of every tool. It is also the only way to give a unit to a quantity that is a word (`{few%sprigs}`) or to write a unit with a digit in it (`{2%14-oz cans}`).
 
 ## Acknowledgments
 
